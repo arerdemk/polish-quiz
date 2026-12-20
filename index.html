@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Polish Quiz · Don't memorize Polish. Understand it.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Inter:wght@500;700;900&display=swap&subset=latin-ext" rel="stylesheet">
+<style>
+  :root {
+    --bg: #FAFAF7; --ink: #1A1A1A; --adj: #2B6CB0; --noun: #F08C00;
+    --ok: #2F9E44; --bad: #D64545; --muted: #BDBDBD; --biernik: #7048E8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: Inter, system-ui, sans-serif; font-weight: 500;
+    min-height: 100vh; display: flex; flex-direction: column; align-items: center;
+  }
+  main { width: 100%; max-width: 520px; padding: 28px 20px 40px; flex: 1; }
+  .brand { font-family: Caveat, cursive; font-size: 34px; text-align: center; margin: 0 0 4px; }
+  .tag {
+    display: inline-block; font-weight: 900; text-transform: uppercase; letter-spacing: .06em;
+    font-size: 13px; color: #fff; background: var(--biernik); padding: 4px 10px; border-radius: 6px;
+  }
+  h1 { font-family: Caveat, cursive; font-size: 46px; margin: 10px 0 4px; line-height: 1.05; }
+  .intro { margin: 0 0 22px; color: #555; }
+  .card {
+    background: #fff; border: 3px solid var(--ink); border-radius: 18px;
+    padding: 22px 18px; box-shadow: 5px 5px 0 var(--ink);
+  }
+  .progress { font-weight: 900; font-size: 13px; letter-spacing: .06em; color: #888; text-transform: uppercase; }
+  .base { margin: 10px 0 2px; font-size: 18px; }
+  .base b { font-family: Caveat, cursive; font-size: 30px; }
+  .en { color: #888; font-size: 14px; margin-bottom: 16px; }
+  .sentence {
+    font-family: Caveat, cursive; font-size: 36px; display: flex; flex-wrap: wrap;
+    align-items: baseline; gap: 8px;
+  }
+  .sentence input {
+    font: inherit; flex: 1; min-width: 160px; border: none; border-bottom: 3px dashed var(--ink);
+    background: transparent; padding: 2px 4px; outline: none; color: var(--ink);
+  }
+  .sentence input:focus { border-bottom-style: solid; border-color: var(--biernik); }
+  .sentence input.right { border-bottom: 3px solid var(--ok); color: var(--ok); }
+  .sentence input.wrong { border-bottom: 3px solid var(--bad); color: var(--bad); text-decoration: line-through; }
+  .letters { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 6px; }
+  .letters button {
+    font: 700 20px Inter, sans-serif; width: 44px; height: 44px; border-radius: 10px;
+    border: 2px solid var(--ink); background: var(--bg); color: var(--ink); cursor: pointer;
+  }
+  .letters button:active { transform: translateY(1px); }
+  .letters .shift { width: auto; padding: 0 10px; font-size: 14px; }
+  .letters .shift.on { background: var(--ink); color: #fff; }
+  .btn {
+    display: block; width: 100%; margin-top: 16px; padding: 15px; border-radius: 12px;
+    border: 3px solid var(--ink); background: var(--ink); color: #fff;
+    font: 900 18px Inter, sans-serif; cursor: pointer; text-decoration: none; text-align: center;
+  }
+  .btn.light { background: #fff; color: var(--ink); }
+  .feedback { margin-top: 16px; font-weight: 700; min-height: 1em; }
+  .feedback .head { font-weight: 900; text-transform: uppercase; letter-spacing: .05em; }
+  .feedback.right .head { color: var(--ok); }
+  .feedback.wrong .head { color: var(--bad); }
+  .feedback .ans { font-family: Caveat, cursive; font-size: 34px; margin-top: 4px; }
+  .e1 { color: var(--adj); font-family: Inter, sans-serif; font-weight: 900; }
+  .e2 { color: var(--noun); font-family: Inter, sans-serif; font-weight: 900; }
+  .list a {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    margin-bottom: 14px; text-decoration: none; color: var(--ink);
+  }
+  .list a h2 { font-family: Caveat, cursive; font-size: 34px; margin: 0; }
+  .score { font-family: Inter, sans-serif; font-weight: 900; font-size: 64px; text-align: center; margin: 6px 0; }
+  .back { display: inline-block; margin-bottom: 14px; color: #888; text-decoration: none; font-weight: 700; }
+  footer { font-family: Caveat, cursive; font-size: 26px; padding: 20px; text-align: center; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<!-- İleride: ücretsiz 15 dk seviye görüşmesi çağrısı buraya (footer'ın üstüne) eklenebilir. -->
+<footer>Don't memorize Polish. Understand it.</footer>
+
+<script src="quizzes/list.js"></script>
+<script>
+const app = document.getElementById("app");
+const LETTERS = ["ą", "ę", "ł", "ż", "ź", "ś", "ć", "ń", "ó"];
+let current = null;   // aktif quiz verisi
+
+// Quiz dosyaları bu fonksiyonu çağırır
+function addQuiz(q) { current = q; renderQuiz(); }
+
+const clean = s => s.replace(/[\[\]]/g, "");
+const norm = s => s.toLowerCase().replace(/[.,!?]/g, " ").replace(/\s+/g, " ").trim();
+const plain = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ł/g, "l");
+const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+// "mał[ą] kaw[ę]" -> ekler renkli HTML
+function colored(ans) {
+  let n = 0;
+  return esc(ans).replace(/\[([^\]]*)\]/g, (_, e) => `<span class="e${++n > 1 ? 2 : 1}">${e}</span>`);
+}
+
+function route() {
+  const id = location.hash.slice(1);
+  if (!id) return renderHome();
+  if (!QUIZ_LIST.some(q => q.id === id)) { location.hash = ""; return; }
+  app.innerHTML = "<p>Loading…</p>";
+  const s = document.createElement("script");
+  s.src = `quizzes/${id}.js`;
+  document.body.appendChild(s);
+}
+
+function renderHome() {
+  app.innerHTML = `
+    <p class="brand">Polish quizzes</p>
+    <p class="intro" style="text-align:center">Fill the gap with your own keyboard. Tap the letters for ą, ę, ł…</p>
+    <div class="list">
+      ${QUIZ_LIST.map(q => `
+        <a class="card" href="#${q.id}">
+          <h2>${esc(q.title)}</h2><span class="tag">${esc(q.tag)}</span>
+        </a>`).join("")}
+    </div>`;
+}
+
+let idx = 0, score = 0, checked = false, upper = false;
+
+function renderQuiz() {
+  idx = 0; score = 0;
+  showItem();
+}
+
+function showItem() {
+  const q = current, it = q.items[idx];
+  checked = false;
+  app.innerHTML = `
+    <a class="back" href="#">← All quizzes</a>
+    <span class="tag">Biernik</span>
+    <h1>${esc(q.title)}</h1>
+    <p class="intro">${esc(q.intro)}</p>
+    <div class="card">
+      <div class="progress">${idx + 1} / ${q.items.length}</div>
+      <div class="base">Order: <b>${esc(it.base)}</b></div>
+      <div class="en">${esc(it.en)}</div>
+      <div class="sentence">
+        <span>${esc(q.before)}</span>
+        <input id="answer" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Your answer">
+        <span>${esc(q.after)}</span>
+      </div>
+      <div class="letters">
+        ${LETTERS.map(l => `<button type="button" data-l="${l}">${l}</button>`).join("")}
+        <button type="button" class="shift" id="shift">ABC</button>
+      </div>
+      <div class="feedback" id="fb"></div>
+      <button class="btn" id="go">Check</button>
+    </div>`;
+  const input = document.getElementById("answer");
+  upper = false;
+  document.querySelectorAll(".letters [data-l]").forEach(b => {
+    b.addEventListener("mousedown", e => e.preventDefault()); // klavye odağı inputta kalsın
+    b.addEventListener("click", () => insert(input, upper ? b.dataset.l.toUpperCase() : b.dataset.l));
+  });
+  const shift = document.getElementById("shift");
+  shift.addEventListener("mousedown", e => e.preventDefault());
+  shift.addEventListener("click", () => {
+    upper = !upper; shift.classList.toggle("on", upper);
+    document.querySelectorAll(".letters [data-l]").forEach(b => b.textContent = upper ? b.dataset.l.toUpperCase() : b.dataset.l);
+  });
+  document.getElementById("go").addEventListener("click", step);
+  input.focus();
+}
+
+function insert(input, ch) {
+  if (checked) return;
+  const a = input.selectionStart ?? input.value.length, b = input.selectionEnd ?? a;
+  input.value = input.value.slice(0, a) + ch + input.value.slice(b);
+  input.setSelectionRange(a + 1, a + 1);
+  input.focus();
+}
+
+function step() {
+  if (checked) { idx++; return idx < current.items.length ? showItem() : showScore(); }
+  const input = document.getElementById("answer"), fb = document.getElementById("fb");
+  const it = current.items[idx];
+  const given = norm(input.value), right = norm(clean(it.answer));
+  if (!given) { input.focus(); return; }
+  checked = true;
+  input.readOnly = true;
+  if (given === right) {
+    score++;
+    input.classList.add("right");
+    fb.className = "feedback right";
+    fb.innerHTML = `<div class="head">✓ Correct!</div><div class="ans">${esc(current.before)} ${colored(it.answer)}${esc(current.after)}</div>`;
+  } else {
+    input.classList.add("wrong");
+    fb.className = "feedback wrong";
+    const almost = plain(given) === plain(right);
+    fb.innerHTML = `<div class="head">✗ ${almost ? "Almost! Check the Polish letters" : "Not quite"}</div>
+      <div class="ans">${esc(current.before)} ${colored(it.answer)}${esc(current.after)}</div>`;
+  }
+  document.getElementById("go").textContent = idx + 1 < current.items.length ? "Next →" : "See my score";
+}
+
+function showScore() {
+  const n = current.items.length;
+  app.innerHTML = `
+    <a class="back" href="#">← All quizzes</a>
+    <h1>${esc(current.title)}</h1>
+    <div class="card" style="text-align:center">
+      <div class="progress">Your score</div>
+      <div class="score" style="color:${score === n ? "var(--ok)" : "var(--ink)"}">${score} / ${n}</div>
+      <button class="btn" id="again">Try again</button>
+      <a class="btn light" href="#">More quizzes</a>
+    </div>`;
+  document.getElementById("again").addEventListener("click", renderQuiz);
+}
+
+document.addEventListener("keydown", e => {
+  if (e.key === "Enter" && document.getElementById("go")) { e.preventDefault(); step(); }
+});
+window.addEventListener("hashchange", route);
+route();
+</script>
+</body>
+</html>

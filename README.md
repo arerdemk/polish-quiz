@@ -5,7 +5,10 @@ Polish Language kanalı için boşluk doldurmalı quiz sayfası. Kurulum yok, sa
 ## Yeni fiil eklemek
 
 1. `quizzes/poprosze.js` dosyasını kopyala, adını değiştir (ör. `quizzes/chciec.js`).
-2. İçindeki `id`, `title`, `before` (ör. "Chcę") ve soruları değiştir. Değişen ekleri köşeli parantezle işaretle: `mał[ą] kaw[ę]` (ilk mavi = sıfat, ikinci turuncu = isim).
+2. İçindeki `id`, `title`, `before` (ör. "Chcę"), CHEAT tablosu (`cheat`) ve soruları değiştir.
+   - 3 seviye × 7 soru. Her seviyede cins dağılımı: 2 dişil (`f`), 2 eril cansız (`m`), 2 nötr (`n`), 1 eril canlı (`ma`).
+   - Değişen ekleri işaretle: `mał{ą} kaw[ę]` → `{ }` mavi (sıfat), `[ ]` turuncu (isim).
+   - `where`: gerçek hayat sahnesi (ör. "At the bakery").
 3. `quizzes/list.js` içine bir satır ekle: `{ id: "chciec", title: "Chcieć + Biernik", tag: "Biernik" },`
 
 Bir quizin doğrudan linki: `.../#poprosze`

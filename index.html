@@ -96,7 +96,10 @@
 <script>
 const app = document.getElementById("app");
 const LETTERS = ["ą", "ę", "ł", "ż", "ź", "ś", "ć", "ń", "ó"];
-const GENDER = { f: "feminine", m: "masculine · thing", ma: "masculine · living", n: "neuter" };
+const GENDER_DEFAULT = { f: "feminine", m: "masculine · thing", ma: "masculine · living", n: "neuter" };
+const gname = g => (current.genders || GENDER_DEFAULT)[g];
+const before = it => it.before ?? current.before;
+const after = it => it.after ?? current.after;
 let current = null;            // aktif quiz verisi
 let lv = 0, idx = 0, score = 0, checked = false, upper = false, cheatOpen = false;
 
@@ -136,7 +139,7 @@ function renderLevels() {
   const q = current;
   app.innerHTML = `
     <a class="back" href="#">← All quizzes</a><br>
-    <span class="tag">Biernik</span>
+    <span class="tag">${esc(q.tag || "")}</span>
     <h1>${esc(q.title)}</h1>
     <p class="intro">${esc(q.intro)}</p>
     ${q.levels.map((l, i) => {
@@ -178,12 +181,12 @@ function showItem() {
       </div>
       ${cheatHtml()}
       <div class="where">${esc(it.where)}</div>
-      <div class="base">Order: <b>${esc(it.base)}</b></div>
+      <div class="base">${esc(q.prompt || "Order:")} <b>${esc(it.base)}</b></div>
       <div class="en">${esc(it.en)}</div>
       <div class="sentence">
-        <span>${esc(q.before)}</span>
+        <span>${esc(before(it))}</span>
         <input id="answer" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Your answer">
-        <span>${esc(q.after)}</span>
+        <span>${esc(after(it))}</span>
       </div>
       <div class="letters">
         ${LETTERS.map(l => `<button type="button" data-l="${l}">${l}</button>`).join("")}
@@ -237,8 +240,8 @@ function step() {
   fb.className = "feedback " + (ok ? "right" : "wrong");
   const head = ok ? "✓ Correct" : (plain(given) === plain(right) ? "✗ Almost — check the Polish letters" : "✗ Not quite");
   fb.innerHTML = `<div class="head">${head}</div>
-    <div class="ans">${esc(current.before)} ${colored(it.answer)}${esc(current.after)}</div>
-    <div class="gender">${GENDER[it.g]}${clean(it.answer) === it.base ? " · = Mianownik" : ""}</div>`;
+    <div class="ans">${esc(before(it))} ${colored(it.answer)}${esc(after(it))}</div>
+    <div class="gender">${gname(it.g)}${current.sameNote && clean(it.answer) === it.base ? " · " + esc(current.sameNote) : ""}</div>`;
   document.getElementById("go").textContent = idx + 1 < L.items.length ? "Next →" : "See my score";
 }
 

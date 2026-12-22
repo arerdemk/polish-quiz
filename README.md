@@ -11,6 +11,8 @@ Polish Language kanalı için boşluk doldurmalı quiz sayfası. Kurulum yok, sa
    - `where`: gerçek hayat sahnesi (ör. "At the bakery").
 3. `quizzes/list.js` içine bir satır ekle: `{ id: "chciec", title: "Chcieć + Biernik", tag: "Biernik" },`
 
+İsteğe bağlı alanlar: `tag` (etiket), `prompt` (soru etiketi, varsayılan "Order:"), `genders` (cins adları), `sameNote` (cevap değişmezse not), soru başına `before`/`after`. Örnek: `quizzes/mianownik.js`.
+
 Bir quizin doğrudan linki: `.../#poprosze`
 
 ## Yerelde açmak

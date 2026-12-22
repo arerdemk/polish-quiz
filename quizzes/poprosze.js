@@ -7,6 +7,8 @@ addQuiz({
   id: "poprosze",
   title: "Poproszę + Biernik",
   intro: "Real-life orders. Type what you'd say.",
+  tag: "Biernik",
+  sameNote: "= Mianownik",
   before: "Poproszę",
   after: ".",
   cheat: {

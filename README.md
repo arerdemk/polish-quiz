@@ -24,3 +24,7 @@ python3 -m http.server 8765 --directory /Users/arerdemk/Desktop/Claude/quiz-site
 Sonra tarayıcıda http://127.0.0.1:8765
 
 Görsel format: Beyin/projects/Polish Language/Gorsel Format.md
+
+## Your own order (sözlüklü seviye)
+
+Bir quize `{ name, sub, builder: { case: "acc", before: "Poproszę", after: ".", intro } }` seviyesi eklenirse kullanıcı İngilizce kelime arar, Lehçesini ve cinsini görür, sonra kendisi çevirir. `case`: `nom`, `acc`, `gen`, `ins`. Kelimeler `quizzes/dictionary.js` içinde (isim: 4 hal biçimi elle; sıfat: kurallarla).

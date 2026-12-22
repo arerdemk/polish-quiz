@@ -84,6 +84,22 @@
   .level .best { font-size: 13px; color: var(--soft); white-space: nowrap; }
   .score { font-weight: 700; font-size: 56px; letter-spacing: -.02em; text-align: center; margin: 4px 0; }
   .back { display: inline-block; margin-bottom: 14px; color: var(--soft); text-decoration: none; font-size: 14px; }
+  .search {
+    font: inherit; width: 100%; margin-top: 10px; padding: 12px 14px; border-radius: 12px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--ink); outline: none;
+  }
+  .search:focus { border-color: var(--biernik); }
+  .sugg button {
+    display: flex; justify-content: space-between; gap: 10px; width: 100%; margin-top: 6px; padding: 10px 12px;
+    border: 1px solid var(--line); border-radius: 10px; background: #fff; font: inherit; color: var(--ink);
+    cursor: pointer; text-align: left;
+  }
+  .sugg button:hover { border-color: var(--biernik); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .chip { border: 1px dashed var(--line); border-radius: 10px; padding: 8px 10px; font-size: 14px; color: var(--soft); }
+  .chip.full { border-style: solid; border-color: var(--biernik); color: var(--ink); background: #F1EDFD; }
+  .chip button { border: none; background: none; color: var(--soft); cursor: pointer; font: inherit; padding: 0 0 0 6px; }
+  .step-title { margin-top: 18px; }
   footer { font-size: 14px; color: var(--soft); padding: 20px; text-align: center; }
 </style>
 </head>
@@ -102,6 +118,7 @@ const before = it => it.before ?? current.before;
 const after = it => it.after ?? current.after;
 let current = null;            // aktif quiz verisi
 let lv = 0, idx = 0, score = 0, checked = false, upper = false, cheatOpen = false;
+let enterAction = null;          // Enter tuşu o anki ekranın eylemini çalıştırır
 
 // Quiz dosyaları bu fonksiyonu çağırır
 function addQuiz(q) { current = q; renderLevels(); }
@@ -145,11 +162,14 @@ function renderLevels() {
     ${q.levels.map((l, i) => {
       const b = getBest(i);
       return `<button class="card level" data-i="${i}">
-        <span><h2>${esc(l.name)}</h2><small>${esc(l.sub)} · ${l.items.length} questions</small></span>
-        <span class="best">${b !== null ? `Best ${b}/${l.items.length}` : ""}</span>
+        <span><h2>${esc(l.name)}</h2><small>${esc(l.sub)}${l.builder ? "" : ` · ${l.items.length} questions`}</small></span>
+        <span class="best">${!l.builder && b !== null ? `Best ${b}/${l.items.length}` : ""}</span>
       </button>`;
     }).join("")}`;
-  app.querySelectorAll(".level").forEach(b => b.addEventListener("click", () => startLevel(+b.dataset.i)));
+  app.querySelectorAll(".level").forEach(b => b.addEventListener("click", () => {
+    const i = +b.dataset.i;
+    q.levels[i].builder ? startBuilder(i) : startLevel(i);
+  }));
 }
 
 function startLevel(i) { lv = i; idx = 0; score = 0; showItem(); }
@@ -167,9 +187,29 @@ function cheatHtml() {
   </div>`;
 }
 
+function lettersHtml() {
+  return `<div class="letters">
+    ${LETTERS.map(l => `<button type="button" data-l="${l}">${l}</button>`).join("")}
+    <button type="button" class="shift" id="shift">ABC</button>
+  </div>`;
+}
+
+function wireLetters(input) {
+  document.querySelectorAll(".letters [data-l]").forEach(b => {
+    b.addEventListener("mousedown", e => e.preventDefault()); // klavye odağı inputta kalsın
+    b.addEventListener("click", () => insert(input, upper ? b.dataset.l.toUpperCase() : b.dataset.l));
+  });
+  const shift = document.getElementById("shift");
+  shift.addEventListener("mousedown", e => e.preventDefault());
+  shift.addEventListener("click", () => {
+    upper = !upper; shift.classList.toggle("on", upper);
+    document.querySelectorAll(".letters [data-l]").forEach(b => b.textContent = upper ? b.dataset.l.toUpperCase() : b.dataset.l);
+  });
+}
+
 function showItem() {
   const q = current, L = q.levels[lv], it = L.items[idx];
-  checked = false; upper = false;
+  checked = false; upper = false; enterAction = step;
   app.innerHTML = `
     <a class="back" href="javascript:void 0" id="toLevels">← Levels</a>
     <h1>${esc(L.name)} <span style="color:var(--soft);font-weight:500">· ${esc(L.sub)}</span></h1>
@@ -188,10 +228,7 @@ function showItem() {
         <input id="answer" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Your answer">
         <span>${esc(after(it))}</span>
       </div>
-      <div class="letters">
-        ${LETTERS.map(l => `<button type="button" data-l="${l}">${l}</button>`).join("")}
-        <button type="button" class="shift" id="shift">ABC</button>
-      </div>
+      ${lettersHtml()}
       <div class="feedback" id="fb"></div>
       <button class="btn" id="go">Check</button>
     </div>`;
@@ -203,16 +240,7 @@ function showItem() {
     document.getElementById("cheat").hidden = !cheatOpen;
     cb.classList.toggle("on", cheatOpen); cb.setAttribute("aria-expanded", cheatOpen);
   });
-  document.querySelectorAll(".letters [data-l]").forEach(b => {
-    b.addEventListener("mousedown", e => e.preventDefault()); // klavye odağı inputta kalsın
-    b.addEventListener("click", () => insert(input, upper ? b.dataset.l.toUpperCase() : b.dataset.l));
-  });
-  const shift = document.getElementById("shift");
-  shift.addEventListener("mousedown", e => e.preventDefault());
-  shift.addEventListener("click", () => {
-    upper = !upper; shift.classList.toggle("on", upper);
-    document.querySelectorAll(".letters [data-l]").forEach(b => b.textContent = upper ? b.dataset.l.toUpperCase() : b.dataset.l);
-  });
+  wireLetters(input);
   document.getElementById("go").addEventListener("click", step);
   input.focus();
 }
@@ -247,6 +275,7 @@ function step() {
 
 function showScore() {
   const L = current.levels[lv], n = L.items.length;
+  enterAction = null;
   try { const b = +localStorage.getItem(bestKey()) || 0; if (score >= b) localStorage.setItem(bestKey(), score); } catch {}
   const next = lv + 1 < current.levels.length;
   app.innerHTML = `
@@ -264,8 +293,157 @@ function showScore() {
   if (next) document.getElementById("next").addEventListener("click", () => startLevel(lv + 1));
 }
 
+// ---------- "Your own order": kullanıcı kendi kelimesini seçer (quizzes/dictionary.js) ----------
+// Seviye: { name, sub, builder: { case: "nom"|"acc"|"gen"|"ins", before, after, intro } }
+let bAdj = null, bNoun = null;
+const CASE_COL = { acc: 3, gen: 4, ins: 5 };
+const G_LABEL = { m: "masculine · he", f: "feminine · she", n: "neuter · it" };
+
+function loadDict(cb) {
+  if (window.DICT) return cb();
+  const s = document.createElement("script");
+  s.src = "quizzes/dictionary.js";
+  s.onload = () => { window.DICT = DICT; cb(); };
+  document.body.appendChild(s);
+}
+
+// Eril Mianownik'ten sıfat biçimleri: -y (duży), -ki/-gi (polski), yumuşak -i (tani)
+function adjForms(a) {
+  const y = a.endsWith("y"), kg = /[kg]i$/.test(a);
+  const base = y || kg ? a.slice(0, -1) : a, x = kg ? "i" : "";
+  return { m: a, f: base + "a", n: base + x + "e", gen: base + x + "ego", fAcc: base + "ą",
+           fGen: base + x + "ej", ins: base + (y ? "ym" : kg ? "im" : "m") };
+}
+const nounForm = (n, c) => c === "nom" ? n[1] : n[CASE_COL[c]];
+const actsLiving = n => n[2] === "m" && n[3] !== n[1];   // Biernik'te -a alan eril (pies → psa)
+function adjForm(a, n, c) {
+  const F = adjForms(a[1]), g = n[2];
+  if (c === "nom") return F[g];
+  if (c === "acc") return g === "f" ? F.fAcc : g === "n" ? F.n : actsLiving(n) ? F.gen : F.m;
+  if (c === "gen") return g === "f" ? F.fGen : F.gen;
+  return g === "f" ? F.fAcc : F.ins;
+}
+// Değişen kısmı işaretle: duży → duż{ą}
+function markEnd(from, to, o, c) {
+  if (from === to) return to;
+  let i = 0; while (i < from.length && from[i] === to[i]) i++;
+  return to.slice(0, i) + o + to.slice(i) + c;
+}
+
+function findWords(term) {
+  const t = term.toLowerCase().trim();
+  if (!t) return [];
+  const all = [...DICT.adjs.map(w => ({ t: "a", w })), ...DICT.nouns.map(w => ({ t: "n", w }))];
+  const starts = all.filter(x => x.w[0].startsWith(t)), has = all.filter(x => !x.w[0].startsWith(t) && x.w[0].includes(t));
+  return [...starts, ...has].slice(0, 8);
+}
+
+// "green cigarette" gibi tam ifadeyi kelimelere ayır (önce iki kelimelik eşleşme)
+function parsePhrase(term) {
+  const tk = term.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  let adj = null, noun = null, i = 0;
+  while (i < tk.length) {
+    let hit = false;
+    for (const len of [2, 1]) {
+      const ph = tk.slice(i, i + len).join(" ");
+      if (tk.slice(i, i + len).length < len) continue;
+      const last = i + len >= tk.length;
+      const a = DICT.adjs.find(w => w[0] === ph), n = DICT.nouns.find(w => w[0] === ph);
+      if (n && (last || !a)) { noun = n; i += len; hit = true; break; }
+      if (a) { adj = a; i += len; hit = true; break; }
+    }
+    if (!hit) i++;
+  }
+  return { adj, noun };
+}
+
+function startBuilder(i) { lv = i; bAdj = null; bNoun = null; loadDict(renderBuilder); }
+
+function renderBuilder() {
+  const q = current, L = q.levels[lv], B = L.builder;
+  checked = false; upper = false;
+  enterAction = bNoun ? builderCheck : null;
+  const chip = (label, w) => w
+    ? `<span class="chip full">${esc(w[0])} → <b>${esc(w[1])}</b><button type="button" data-clear="${label}" aria-label="Remove">×</button></span>`
+    : `<span class="chip">${label === "adj" ? "+ adjective (optional)" : "+ noun"}</span>`;
+  app.innerHTML = `
+    <a class="back" href="javascript:void 0" id="toLevels">← Levels</a>
+    <h1>${esc(L.name)} <span style="color:var(--soft);font-weight:500">· ${esc(L.sub)}</span></h1>
+    <p class="intro">${esc(B.intro)}</p>
+    <div class="card">
+      <div class="progress">1 · Find your words</div>
+      <input id="search" class="search" placeholder="Type in English: green, coffee…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Search a word in English">
+      <div class="sugg" id="sugg"></div>
+      <div class="chips">${chip("adj", bAdj)}${chip("noun", bNoun)}</div>
+      ${bNoun ? `
+        <div class="progress step-title">2 · Now say it in Polish</div>
+        <div class="base">Words: <b>${esc(bAdj ? bAdj[1] + " + " + bNoun[1] : bNoun[1])}</b></div>
+        <div class="en">${esc(bNoun[1])} is ${G_LABEL[bNoun[2]]}</div>
+        <div class="sentence">
+          <span>${esc(B.before)}</span>
+          <input id="answer" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Your answer">
+          <span>${esc(B.after)}</span>
+        </div>
+        ${lettersHtml()}
+        <div class="feedback" id="fb"></div>
+        <button class="btn" id="go">Check</button>
+        <button class="btn light" id="again">New order</button>` :
+        `<p class="en" style="margin:14px 0 0">Pick a noun. Add an adjective if you like.</p>`}
+    </div>`;
+  document.getElementById("toLevels").addEventListener("click", renderLevels);
+  const search = document.getElementById("search"), sugg = document.getElementById("sugg");
+  const pick = x => { if (x.t === "a") bAdj = x.w; else bNoun = x.w; renderBuilder(); };
+  search.addEventListener("input", () => {
+    const last = search.value.trim().split(/\s+/).pop() || "";
+    const res = findWords(search.value.trim().includes(" ") ? last : search.value);
+    sugg.innerHTML = res.map((x, i) => `<button type="button" data-i="${i}">
+      <span><b>${esc(x.w[0])}</b> → ${esc(x.w[1])}</span>
+      <span class="cl">${x.t === "a" ? "adjective" : G_LABEL[x.w[2]]}</span></button>`).join("");
+    sugg.querySelectorAll("button").forEach(b => b.addEventListener("click", () => pick(res[+b.dataset.i])));
+  });
+  search.addEventListener("keydown", e => {
+    if (e.key !== "Enter") return;
+    e.preventDefault(); e.stopPropagation();
+    const { adj, noun } = parsePhrase(search.value);
+    if (adj || noun) { if (adj) bAdj = adj; if (noun) bNoun = noun; return renderBuilder(); }
+    const first = sugg.querySelector("button"); if (first) first.click();
+  });
+  app.querySelectorAll("[data-clear]").forEach(b => b.addEventListener("click", () => {
+    if (b.dataset.clear === "adj") bAdj = null; else bNoun = null; renderBuilder();
+  }));
+  if (!bNoun) { search.focus(); return; }
+  const input = document.getElementById("answer");
+  wireLetters(input);
+  document.getElementById("go").addEventListener("click", builderCheck);
+  document.getElementById("again").addEventListener("click", () => { bAdj = null; bNoun = null; renderBuilder(); });
+  input.focus();
+}
+
+function builderCheck() {
+  const B = current.levels[lv].builder, input = document.getElementById("answer"), fb = document.getElementById("fb");
+  if (checked) { bAdj = null; bNoun = null; return renderBuilder(); }
+  const nf = nounForm(bNoun, B.case), af = bAdj ? adjForm(bAdj, bNoun, B.case) : "";
+  const aw = bAdj ? markEnd(bAdj[1], af, "{", "}") : "", nw = markEnd(bNoun[1], nf, "[", "]");
+  // Sıfatın doğal yeri: çoğunlukla önde; bazıları arkada (woda gazowana). İki sıra da kabul.
+  const answer = !bAdj ? nw : bAdj[2] ? `${nw} ${aw}` : `${aw} ${nw}`;
+  const alt = bAdj ? norm(clean(bAdj[2] ? `${aw} ${nw}` : `${nw} ${aw}`)) : null;
+  const given = norm(input.value);
+  const right = given === alt ? alt : norm(clean(answer));
+  if (!given) { input.focus(); return; }
+  checked = true; input.readOnly = true;
+  const ok = given === right;
+  input.classList.add(ok ? "right" : "wrong");
+  fb.className = "feedback " + (ok ? "right" : "wrong");
+  const head = ok ? "✓ Correct" : (plain(given) === plain(right) ? "✗ Almost — check the Polish letters" : "✗ Not quite");
+  const living = B.case === "acc" && actsLiving(bNoun) ? " · in Biernik it takes -a, like a living thing" : "";
+  fb.innerHTML = `<div class="head">${head}</div>
+    <div class="ans">${esc(B.before)} ${colored(answer)}${esc(B.after)}</div>
+    <div class="gender">${G_LABEL[bNoun[2]]}${living}</div>`;
+  document.getElementById("go").textContent = "Next order →";
+}
+
 document.addEventListener("keydown", e => {
-  if (e.key === "Enter" && document.getElementById("go")) { e.preventDefault(); step(); }
+  if (e.key === "Enter" && enterAction && document.getElementById("go")) { e.preventDefault(); enterAction(); }
 });
 window.addEventListener("hashchange", route);
 route();

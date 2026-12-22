@@ -60,6 +60,11 @@ addQuiz({
         { base: "bilet ulgowy",          answer: "bilet ulgowy",            g: "m",  where: "At the ticket office", en: "a reduced ticket" },
         { base: "ciasto czekoladowe",    answer: "ciasto czekoladowe",      g: "n",  where: "At the café",          en: "a chocolate cake" }
       ]
+    },
+    {
+      name: "Level 4",
+      sub: "Your own order",
+      builder: { case: "acc", before: "Poproszę", after: ".", intro: "Find any word in English, see it in Polish, then order it yourself." }
     }
   ]
 });

@@ -56,6 +56,11 @@ addQuiz({
         { before: "Sałatka z",          base: "gotowane jajko",   answer: "gotowan{ym} jajk[iem]",    g: "n",  where: "At lunch",          en: "A salad with a boiled egg." },
         { before: "Jadę",               base: "nowy tramwaj",     answer: "now{ym} tramwaj[em]",      g: "m",  where: "To work",           en: "I'm going by the new tram." }
       ]
+    },
+    {
+      name: "Level 4",
+      sub: "Your own words",
+      builder: { case: "ins", before: "Idę tam z", zze: true, after: ".", intro: "Find any word in English, see it in Polish, then say what you go there with." }
     }
   ]
 });

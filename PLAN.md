@@ -19,7 +19,7 @@ After each case video, that case's quiz is added. Companion video repo: https://
 ## Level 4 · Your own words
 - The learner searches a word in English, sees the Polish word and its gender, then writes it in the case.
 - Uses the built-in dictionary `quizzes/dictionary.js` (91 nouns, 39 adjectives). No AI, no server.
-- Live in Poproszę. Ready locally for Mianownik, Narzędnik and Dopełniacz, not yet published.
+- Live in Poproszę, Mianownik (*To jest*), Narzędnik (*Idę tam z/ze*) and Dopełniacz (*Nie ma*).
 
 ## Rules
 - No "case tower" / floor numbers anywhere.

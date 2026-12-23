@@ -57,6 +57,11 @@ addQuiz({
         { before: "Nie ma",    base: "wolne miejsce", answer: "woln{ego} miejsc[a]",    g: "n",  where: "On the train",      en: "There's no free seat." },
         { before: "Nie jem",   base: "biały chleb",   answer: "biał{ego} chleb[a]",     g: "m",  where: "At breakfast",      en: "I don't eat white bread." }
       ]
+    },
+    {
+      name: "Level 4",
+      sub: "Your own words",
+      builder: { case: "gen", before: "Nie ma", after: ".", intro: "Find any word in English, see it in Polish, then say there's none: Nie ma…" }
     }
   ]
 });

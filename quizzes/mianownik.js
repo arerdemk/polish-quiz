@@ -58,6 +58,11 @@ addQuiz({
         { before: "Okno jest",    base: "otwarty", answer: "otwart{e}", g: "n",  where: "At home",          en: "The window is open." },
         { before: "Sok jest",     base: "zimny",   answer: "zimny",     g: "m",  where: "At the café",      en: "The juice is cold." }
       ]
+    },
+    {
+      name: "Level 4",
+      sub: "Your own words",
+      builder: { case: "nom", before: "To jest", after: ".", intro: "Find any word in English, see it in Polish and its gender, then say: To jest…" }
     }
   ]
 });

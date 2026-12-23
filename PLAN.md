@@ -14,7 +14,8 @@ After each case video, that case's quiz is added. Companion video repo: https://
 | 1 | `quizzes/mianownik.js` | adjective agreement, *X jest Y* | Live |
 | 2 | `quizzes/narzednik.js` | *z/ze* + noun, *Jadę* + transport, adjective + noun | Live |
 | 3 | `quizzes/poprosze.js` | Biernik, *Poproszę* + order | Live (with Level 4) |
-| 4 | `quizzes/dopelniacz.js` | *Nie ma*, amounts, *nie* + verb + adjective + noun | Live |
+| 4 | `quizzes/biernik.js` | Biernik in general: verb + noun, adjective + noun, *na / o / za / przez* | Ready, waiting for the owner's OK (with Level 4) |
+| 5 | `quizzes/dopelniacz.js` | *Nie ma*, amounts, *nie* + verb + adjective + noun | Live |
 
 ## Level 4 · Your own words
 - The learner searches a word in English, sees the Polish word and its gender, then writes it in the case.

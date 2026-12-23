@@ -357,6 +357,21 @@ function parsePhrase(term) {
   return { adj, noun };
 }
 
+// Seçilen kelimelerden cümle başı ve doğru cevap
+// zze: true → "z" sözcüğü, cevap s/z/ś/ź/ż + ünsüz ile başlıyorsa "ze" olur (ze szklanką, ze świeżym)
+// "sz" tek sestir: ze szklanką ama z szynką
+const needsZe = w => /^[szśźż][^aeiouyąęó]/i.test(w.replace(/^sz/i, "ś"));
+function builderParts() {
+  const B = current.levels[lv].builder;
+  const nf = nounForm(bNoun, B.case), af = bAdj ? adjForm(bAdj, bNoun, B.case) : "";
+  const aw = bAdj ? markEnd(bAdj[1], af, "{", "}") : "", nw = markEnd(bNoun[1], nf, "[", "]");
+  // Sıfatın doğal yeri: çoğunlukla önde; bazıları arkada (woda gazowana). İki sıra da kabul.
+  const answer = !bAdj ? nw : bAdj[2] ? `${nw} ${aw}` : `${aw} ${nw}`;
+  const alt = bAdj ? (bAdj[2] ? `${aw} ${nw}` : `${nw} ${aw}`) : null;
+  const before = B.zze && needsZe(clean(answer)) ? B.before + "e" : B.before;
+  return { before, answer, alt };
+}
+
 function startBuilder(i) { lv = i; bAdj = null; bNoun = null; loadDict(renderBuilder); }
 
 function renderBuilder() {
@@ -380,14 +395,14 @@ function renderBuilder() {
         <div class="base">Words: <b>${esc(bAdj ? bAdj[1] + " + " + bNoun[1] : bNoun[1])}</b></div>
         <div class="en">${esc(bNoun[1])} is ${G_LABEL[bNoun[2]]}</div>
         <div class="sentence">
-          <span>${esc(B.before)}</span>
+          <span>${esc(builderParts().before)}</span>
           <input id="answer" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Your answer">
           <span>${esc(B.after)}</span>
         </div>
         ${lettersHtml()}
         <div class="feedback" id="fb"></div>
         <button class="btn" id="go">Check</button>
-        <button class="btn light" id="again">New order</button>` :
+        <button class="btn light" id="again">New words</button>` :
         `<p class="en" style="margin:14px 0 0">Pick a noun. Add an adjective if you like.</p>`}
     </div>`;
   document.getElementById("toLevels").addEventListener("click", renderLevels);
@@ -422,11 +437,7 @@ function renderBuilder() {
 function builderCheck() {
   const B = current.levels[lv].builder, input = document.getElementById("answer"), fb = document.getElementById("fb");
   if (checked) { bAdj = null; bNoun = null; return renderBuilder(); }
-  const nf = nounForm(bNoun, B.case), af = bAdj ? adjForm(bAdj, bNoun, B.case) : "";
-  const aw = bAdj ? markEnd(bAdj[1], af, "{", "}") : "", nw = markEnd(bNoun[1], nf, "[", "]");
-  // Sıfatın doğal yeri: çoğunlukla önde; bazıları arkada (woda gazowana). İki sıra da kabul.
-  const answer = !bAdj ? nw : bAdj[2] ? `${nw} ${aw}` : `${aw} ${nw}`;
-  const alt = bAdj ? norm(clean(bAdj[2] ? `${aw} ${nw}` : `${nw} ${aw}`)) : null;
+  const P = builderParts(), answer = P.answer, alt = P.alt ? norm(clean(P.alt)) : null;
   const given = norm(input.value);
   const right = given === alt ? alt : norm(clean(answer));
   if (!given) { input.focus(); return; }
@@ -437,9 +448,9 @@ function builderCheck() {
   const head = ok ? "✓ Correct" : (plain(given) === plain(right) ? "✗ Almost — check the Polish letters" : "✗ Not quite");
   const living = B.case === "acc" && actsLiving(bNoun) ? " · in Biernik it takes -a, like a living thing" : "";
   fb.innerHTML = `<div class="head">${head}</div>
-    <div class="ans">${esc(B.before)} ${colored(answer)}${esc(B.after)}</div>
+    <div class="ans">${esc(P.before)} ${colored(answer)}${esc(B.after)}</div>
     <div class="gender">${G_LABEL[bNoun[2]]}${living}</div>`;
-  document.getElementById("go").textContent = "Next order →";
+  document.getElementById("go").textContent = "Next →";
 }
 
 document.addEventListener("keydown", e => {
